@@ -14,7 +14,7 @@ import { state } from '../state.js';
 import { startBlindWeek, saveBlindWeek, newBlindRequestId, refreshCoreData } from '../api.js';
 import { formatDate } from '../utils/dates.js';
 import { scorePrediction } from '../scoring.js';
-import { matchCardHtml } from './matchCard.js';
+import { matchCardHtml, bindMatchInfo } from './matchCard.js';
 import { showToast } from '../utils/dom.js';
 import {
     blindSettings, blindLockMs, isBlindMatchOpen, unsealMatch, groupBlindWeeks,
@@ -467,6 +467,13 @@ export const blindBettingView = {
             : '';
         matchesContainer.innerHTML = `<div class="blind-weeks-grid">${cards}</div>${unassignedNote}${this.renderBetsDetail(weeks, myPreds, results)}`;
 
+        // La "i" de la descripción en el detalle de lo apostado. Solo hay
+        // botón en partidos ya apostados, así que no destapa nada nuevo.
+        const betMatches = weeks.flatMap(w => w.matches)
+            .filter(raw => myPreds[String(raw.match_id)])
+            .map(raw => unsealMatch(raw));
+        bindMatchInfo(matchesContainer, betMatches);
+
         matchesContainer.querySelectorAll('[data-blind-open]').forEach(btn => {
             const week = weeks.find(w => w.no === Number(btn.dataset.blindOpen));
             btn.addEventListener('click', () => {
@@ -488,7 +495,7 @@ export const blindBettingView = {
                 .filter(raw => myPreds[String(raw.match_id)])
                 .map(raw => {
                     const m = unsealMatch(raw);
-                    return matchCardHtml(m, myPreds[String(m.match_id)], results[String(m.match_id)], state.scoringRules, { locked: true, showInfo: false });
+                    return matchCardHtml(m, myPreds[String(m.match_id)], results[String(m.match_id)], state.scoringRules, { locked: true });
                 }).join('');
             return cards
                 ? `<h4 class="blind-detail-week">${weekLabel(w.no)}</h4><div class="betting-matches-grid">${cards}</div>`
