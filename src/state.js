@@ -249,7 +249,9 @@ class State {
                     month: (this.months || []).find(m => m.month_id === monthId) || null,
                     matches: detail.matches || [],
                     results: detail.results || [],
-                    predictionsSummary: detail.predictionsSummary || {}
+                    predictionsSummary: detail.predictionsSummary || {},
+                    // Solo en meses con desbloqueo semanal: { user_id: { week_no: estado } }
+                    weekStatus: detail.weekStatus || null
                 };
             });
         } else if (this.selectedMonthId) {

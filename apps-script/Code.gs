@@ -342,6 +342,15 @@ function handleRequest(params) {
         return actionAdminSetMonthStatus(params);
       case "publicSnapshotInfo":
         return actionPublicSnapshotInfo();
+      // Desbloqueo semanal (solo meses con bet_mode = blind, ver Ciego.gs)
+      case "startBlindWeek":
+        return withIdempotency(params.request_id, function() { return actionStartBlindWeek(params); });
+      case "saveBlindWeek":
+        return withIdempotency(params.request_id, function() { return actionSaveBlindWeek(params); });
+      case "adminGetBlindReport":
+        return actionAdminGetBlindReport(params);
+      case "adminResetBlindTests":
+        return actionAdminResetBlindTests(params);
       default:
         return buildErrorResponse("UNKNOWN_ACTION", "Action not supported: " + action);
     }
@@ -839,7 +848,7 @@ function actionBootstrap() {
     config: config,
     activeMonth: activeMonth,
     participants: participants,
-    matches: activeMatches,
+    matches: sealBlindMatchesForPublic_(activeMatches, activeMonthId),
     predictionsSummary: predictionsSummary,
     rankingMonthly: rankingMonthly,
     rankingGlobal: rankingGlobal,
@@ -897,7 +906,9 @@ function computeMonthDetail(monthId, allMatches, allResults, currentPredictions,
     };
   });
 
-  return { matches: monthMatches, results: monthResults, predictionsSummary: predictionsSummary };
+  // En meses con desbloqueo semanal, los partidos que aún no han cerrado salen
+  // codificados (ver Ciego.gs). En el resto de meses no cambia nada.
+  return { matches: sealBlindMatchesForPublic_(monthMatches, monthId), results: monthResults, predictionsSummary: predictionsSummary };
 }
 
 function actionBootstrapLight() {
@@ -1193,6 +1204,9 @@ function actionSavePrediction(params) {
     const month = months.find(m => m.month_id === month_id);
     if (!month) return buildErrorResponse("VALIDATION_ERROR", "Mes no encontrado");
     if (month.status !== "open") return buildErrorResponse("VALIDATION_ERROR", "El mes no está abierto para predicciones");
+    // Los meses con desbloqueo semanal solo se apuestan por bloques
+    // (saveBlindWeek, ver Ciego.gs), nunca partido a partido.
+    if (isBlindMonth_(month)) return buildErrorResponse("VALIDATION_ERROR", "Este mes se apuesta por semanas desde la pantalla de desbloqueo");
 
     const matches = getSheetData("Matches").filter(m => m.month_id === month_id);
     const matchMap = {};

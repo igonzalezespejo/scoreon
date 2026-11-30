@@ -9,7 +9,7 @@ El backend es responsable de leer y escribir en Google Sheets aplicando reglas d
 ### Pasos de despliegue:
 1. Abre tu hoja de Google Sheets de administración.
 2. En el menú superior, ve a **Extensiones > Apps Script**.
-3. Se abrirá el editor. Reemplaza el código del archivo `Código.gs` (o `Code.gs`) con el contenido que hay en `apps-script/Code.gs`.
+3. Se abrirá el editor. El proyecto tiene tres archivos, uno por cada `.gs` de la carpeta `apps-script/`: `Code.gs` (o `Código.gs`), `Publico.gs` y `Ciego.gs`. Reemplaza el contenido de cada uno con el de su archivo; si falta alguno, créalo con **+ > Secuencia de comandos** y el mismo nombre (sin `.gs`).
 4. Guarda el proyecto (icono de disquete).
 5. Arriba a la derecha, haz clic en **Implementar > Nueva implementación**.
 6. Selecciona el tipo de implementación: **Aplicación web** (Web app).

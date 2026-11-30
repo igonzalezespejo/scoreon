@@ -3,6 +3,8 @@ import { savePrediction, refreshCoreData } from '../api.js';
 import { showToast } from '../utils/dom.js';
 import { formatDate, isMatchLocked } from '../utils/dates.js';
 import { scorePrediction } from '../scoring.js';
+import { isBlindMonth } from '../utils/blind.js';
+import { blindBettingView } from './blindBettingView.js';
 
 // Estado de la ventanita de información (una sola para toda la vista).
 // `anchor` es la "i" que la abrió y `fromHover` distingue si se abrió al pasar
@@ -134,6 +136,9 @@ export const bettingView = {
         }
 
         this.showFromCache(container);
+        // Si quedó un bloque semanal a medias (p. ej. se recargó la página),
+        // se retoma. En meses del sistema antiguo no hace nada.
+        blindBettingView.resumePending();
     },
 
     // Todos los meses (partidos, resultados, resumen) y las predicciones
@@ -147,6 +152,13 @@ export const bettingView = {
         const matchesContainer = container.querySelector('#matches-container');
         const statusContainer = container.querySelector('#participant-status');
         if (!matchesContainer || !statusContainer) return;
+
+        // Meses con desbloqueo semanal (bet_mode = blind): vista propia. El
+        // resto de meses siguen exactamente con el formulario de siempre.
+        if (isBlindMonth(state.getSelectedMonthObj())) {
+            blindBettingView.render(matchesContainer, statusContainer, monthId);
+            return;
+        }
 
         const monthData = state.monthDataById[monthId];
         const summary = monthData ? (monthData.predictionsSummary[userId] || { status: 'pending' }) : { status: 'pending' };

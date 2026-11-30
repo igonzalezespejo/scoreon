@@ -1,5 +1,6 @@
 import { state } from '../state.js';
-import { adminGetMonths, adminGetMonthMatches, adminSaveResults, adminSetMonthStatus, refreshCoreData } from '../api.js';
+import { adminGetMonths, adminGetMonthMatches, adminSaveResults, adminSetMonthStatus, adminGetBlindReport, adminResetBlindTests, refreshCoreData } from '../api.js';
+import { isBlindMonth, clearLocalBlindMonth } from '../utils/blind.js';
 import { showToast, htmlToElements, empty } from '../utils/dom.js';
 import { formatDate } from '../utils/dates.js';
 
@@ -51,6 +52,9 @@ export const adminView = {
                 <div id="admin-matches-container">
                     <!-- Matches will be loaded here -->
                 </div>
+
+                <!-- Solo en meses con desbloqueo semanal (bet_mode = blind) -->
+                <div id="admin-blind-report" class="blind-admin-report"></div>
             </div>
         `;
     },
@@ -111,6 +115,8 @@ export const adminView = {
         const actionsContainer = container.querySelector('#admin-month-actions');
         
         empty(matchesContainer);
+        const blindContainer = container.querySelector('#admin-blind-report');
+        if (blindContainer) empty(blindContainer);
         if (!monthId) {
             actionsContainer.style.display = 'none';
             return;
@@ -136,6 +142,7 @@ export const adminView = {
                 this.matches = response.matches;
                 this.results = response.results || [];
                 this.renderMatchesForm(monthId, container);
+                if (isBlindMonth(month)) this.loadBlindReport(monthId, container);
             } else {
                 showToast(response.message || 'Error al cargar partidos', 'error');
                 empty(matchesContainer);
@@ -144,6 +151,88 @@ export const adminView = {
             showToast('Error de conexión', 'error');
             empty(matchesContainer);
         }
+    },
+
+    // Avisos del desbloqueo semanal: quién abrió cada bloque, cuándo lo envió
+    // y si hubo algo raro (ver Ciego.gs).
+    async loadBlindReport(monthId, container) {
+        const box = container.querySelector('#admin-blind-report');
+        if (!box) return;
+        box.innerHTML = '<p class="blind-muted">⏳ Cargando avisos del desbloqueo semanal...</p>';
+        try {
+            const response = await adminGetBlindReport(this.adminToken, monthId);
+            if (container.querySelector('#admin-month-select').value !== monthId) return;
+            if (!response.ok) {
+                box.innerHTML = `<p class="blind-muted">No se pudieron cargar los avisos: ${response.message || 'error'}</p>`;
+                return;
+            }
+            box.innerHTML = this.renderBlindReport(response);
+            const resetBtn = box.querySelector('[data-blind-reset]');
+            if (resetBtn) resetBtn.addEventListener('click', () => this.resetBlindTests(monthId, container));
+        } catch (err) {
+            box.innerHTML = '<p class="blind-muted">No se pudieron cargar los avisos (error de conexión).</p>';
+        }
+    },
+
+    async resetBlindTests(monthId, container) {
+        if (!window.confirm('¿Borrar todas las pruebas de este mes? Solo afecta a la hoja Week_Unlocks_Test; las apuestas reales no se tocan.')) return;
+        try {
+            const response = await adminResetBlindTests(this.adminToken, monthId);
+            if (!response.ok) {
+                showToast(response.message || 'No se pudieron borrar las pruebas', 'error');
+                return;
+            }
+            clearLocalBlindMonth(monthId);
+            showToast(`Pruebas borradas (${response.deleted || 0} filas).`);
+            this.loadBlindReport(monthId, container);
+        } catch (err) {
+            showToast('Error de conexión', 'error');
+        }
+    },
+
+    renderBlindReport(data) {
+        const esc = v => String(v === null || v === undefined ? '' : v)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const FLAGS = {
+            ENVIO_TARDE: ['blind-flag-late', 'Envío tarde (rechazado)'],
+            SIN_INICIO: ['blind-flag-nostart', 'Sin aviso de inicio'],
+            INICIO_REPETIDO: ['blind-flag-repeat', 'Abierto varias veces']
+        };
+        const STATUS = { started: 'Empezado, sin enviar', submitted: 'Enviado', rejected: 'Rechazado' };
+        const rows = data.rows || [];
+        const flagged = rows.filter(r => r.flag).length;
+
+        const body = rows.map(r => {
+            const flags = String(r.flag || '').split(',').filter(Boolean).map(f => {
+                const [cls, text] = FLAGS[f] || ['blind-flag-repeat', f];
+                return `<span class="blind-flag ${cls}">${esc(text)}</span>`;
+            }).join('');
+            return `
+                <tr class="${r.flag ? 'is-flagged' : ''}">
+                    <td>${esc(r.display_name)}</td>
+                    <td>${esc(r.week_no)}</td>
+                    <td>${esc(STATUS[r.status] || r.status)}</td>
+                    <td>${flags || '—'}${r.flag_details ? `<div class="blind-muted" style="font-size:0.75rem">${esc(r.flag_details)}</div>` : ''}</td>
+                    <td>${r.started_at ? esc(formatDate(r.started_at)) : '—'}</td>
+                    <td>${r.submitted_at ? esc(formatDate(r.submitted_at)) : '—'}</td>
+                    <td>${r.elapsed_seconds !== null && r.elapsed_seconds !== undefined ? esc(r.elapsed_seconds) + ' s' : '—'}</td>
+                    <td>${esc(r.start_count)}</td>
+                </tr>`;
+        }).join('');
+
+        const s = data.settings || {};
+        return `
+            <h3>Avisos del desbloqueo semanal ${data.test_mode ? '<span class="badge badge-warning">Modo prueba</span>' : ''} ${flagged ? `<span class="badge badge-danger">${flagged} con aviso</span>` : ''}</h3>
+            ${data.test_mode ? `<p class="blind-muted">Este mes está en pruebas: solo los admins pueden desbloquearlo y lo que envían no cuenta. Para abrirlo a todos, vacía <code>test_mode</code> en la hoja Months y pulsa "Abrir Porra".</p>
+            <button type="button" class="btn blind-btn-ghost" data-blind-reset style="margin: 0.5rem 0 1rem;">🧹 Borrar pruebas de este mes</button>` : ''}
+            <p class="blind-muted">${s.seconds_per_match} s por partido · cierre ${s.lock_offset_minutes} min antes de cada partido · margen de envío ${s.submit_margin_seconds} s.</p>
+            ${rows.length === 0 ? '<p class="blind-muted">Nadie ha abierto todavía ningún bloque de este mes.</p>' : `
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Usuario</th><th>Sem.</th><th>Estado</th><th>Aviso</th><th>Inicio</th><th>Envío</th><th>Tiempo</th><th>Intentos</th></tr></thead>
+                    <tbody>${body}</tbody>
+                </table>
+            </div>`}`;
     },
 
     async handleStatusChange(status, container) {

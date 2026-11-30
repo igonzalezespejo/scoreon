@@ -734,3 +734,229 @@ tr:hover td {
 .match-list li strong {
   color: var(--accent-primary);
 }
+
+/* ==========================================================
+   Desbloqueo semanal (meses con bet_mode = blind)
+   Ver src/views/blindBettingView.js. Todo va con prefijo blind-
+   para no tocar nada del formulario de apuestas de siempre.
+   ========================================================== */
+.blind-muted { color: var(--text-muted); font-size: 0.9rem; }
+.blind-badge-neutral { background: #e2e8f0; color: var(--text-muted); }
+.blind-btn-ghost { background: transparent; border: 2px solid var(--border-light); color: var(--text-main); }
+.blind-btn-ghost:hover { border-color: var(--text-muted); }
+
+.blind-weeks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+.blind-week-card {
+  position: relative;
+  border: 2px solid var(--border-light);
+  border-radius: var(--border-radius);
+  padding: 16px;
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 200px;
+}
+.blind-week-card.is-available { border-color: var(--accent-primary); box-shadow: 0 6px 18px rgba(229, 0, 70, 0.12); }
+.blind-week-card.is-partial { border-color: var(--accent-secondary); }
+.blind-week-card.is-done { border-color: var(--success-color); }
+.blind-week-card.is-closed { background: #f8fafc; }
+.blind-week-label { font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem; padding-right: 90px; }
+.blind-week-lock { font-size: 1.6rem; line-height: 1; }
+.blind-week-meta { font-size: 0.85rem; color: var(--text-muted); }
+.blind-week-deadline { font-size: 0.85rem; }
+.blind-week-deadline strong { display: block; font-size: 0.95rem; }
+.blind-week-countdown { font-size: 0.8rem; font-weight: 700; color: var(--accent-primary); }
+.blind-week-warn { font-size: 0.8rem; font-weight: 600; color: #9a3412; }
+.blind-push { margin-top: auto; }
+.blind-week-card .btn { width: 100%; padding: 0.65rem 1rem; }
+.blind-ribbon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.is-available .blind-ribbon { background: #ffe4ec; color: var(--accent-primary); }
+.is-partial .blind-ribbon { background: #fef3c7; color: #92400e; }
+.is-done .blind-ribbon { background: #dcfce7; color: #047a3b; }
+.is-closed .blind-ribbon { background: #e2e8f0; color: var(--text-muted); }
+.blind-mini-bets { list-style: none; font-size: 0.82rem; display: grid; gap: 4px; padding: 0; margin: 0; }
+.blind-mini-bets li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.blind-mini-bets b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.blind-mini-bets b.is-empty { color: var(--text-muted); font-weight: 600; }
+.blind-mini-real { display: block; color: var(--text-muted); font-size: 0.72rem; }
+
+/* Popup */
+body.blind-modal-open { overflow: hidden; }
+.blind-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 15, 42, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 900;
+}
+.blind-overlay[hidden] { display: none; }
+.blind-modal {
+  background: var(--bg-card);
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+.blind-modal-head {
+  background: var(--header-bg);
+  color: #fff;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 4px solid var(--accent-primary);
+}
+.blind-modal-head h3 { font-size: 1rem; }
+.blind-progress { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.blind-progress span { width: 22px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.25); }
+.blind-progress span.done { background: var(--success-color); }
+.blind-progress span.now { background: var(--accent-secondary); }
+.blind-modal-body { padding: 18px 18px 20px; }
+
+.blind-intro p { margin-bottom: 10px; font-size: 0.95rem; }
+.blind-intro ul { margin: 0 0 16px 18px; font-size: 0.9rem; }
+.blind-intro li { margin-bottom: 4px; }
+.blind-note { border-radius: var(--border-radius-sm); padding: 10px 12px; font-size: 0.85rem; margin-bottom: 14px; }
+.blind-note-warn { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
+.blind-note-partial { background: #fefce8; border: 1px solid #fde68a; color: #854d0e; }
+.blind-actions { display: flex; gap: 8px; margin-top: 16px; }
+.blind-actions .btn { padding: 0.7rem 1rem; }
+.blind-grow { flex: 1; }
+
+.blind-timer-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.blind-match-count { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+.blind-ring { position: relative; width: 64px; height: 64px; }
+.blind-ring svg { transform: rotate(-90deg); }
+.blind-ring circle { fill: none; stroke-width: 6; }
+.blind-ring .bg { stroke: var(--border-light); }
+.blind-ring .fg { stroke: var(--success-color); stroke-linecap: round; transition: stroke-dashoffset 0.1s linear, stroke 0.25s; }
+.blind-ring.is-hurry .fg { stroke: var(--accent-primary); }
+.blind-ring-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.blind-ring.is-hurry .blind-ring-num { color: var(--accent-primary); }
+
+.blind-comp-line { text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; }
+.blind-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; position: relative; }
+/* Línea fina gris entre local y visitante: deja claro qué números son de
+   cada equipo (igual que .betting-match-split::before). */
+.blind-teams::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  left: 50%;
+  width: 1px;
+  background: #cbd5e1;
+}
+.blind-team { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.blind-team-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  text-align: center;
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.blind-goal-input {
+  width: 72px;
+  height: 64px;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 2rem;
+  border: 2px solid var(--border-light);
+  border-radius: 10px;
+  color: var(--text-main);
+  background: #fff;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.blind-goal-input::-webkit-outer-spin-button,
+.blind-goal-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.blind-goal-input:focus { outline: none; border-color: var(--accent-primary); }
+.blind-goal-input.is-filled { border-color: var(--success-color); background: #f0fdf4; }
+.blind-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.blind-pad button {
+  height: 44px;
+  border-radius: 8px;
+  border: 2px solid var(--border-light);
+  background: #fff;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: var(--text-main);
+  touch-action: manipulation;
+}
+.blind-pad button:hover { border-color: var(--accent-primary); }
+.blind-pad button.is-selected { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+.blind-hint { margin-top: 8px; text-align: center; font-size: 0.75rem; color: var(--text-muted); }
+
+.blind-saving { text-align: center; padding: 18px 0; }
+.blind-spinner {
+  width: 34px;
+  height: 34px;
+  border: 4px solid var(--border-light);
+  border-top-color: var(--accent-primary);
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  animation: blind-spin 0.9s linear infinite;
+}
+@keyframes blind-spin { to { transform: rotate(360deg); } }
+.blind-result h4 { font-family: var(--font-heading); font-size: 1.05rem; margin-bottom: 8px; }
+.blind-result p { font-size: 0.9rem; margin-bottom: 8px; }
+.blind-summary { list-style: none; display: grid; gap: 6px; margin: 12px 0 4px; padding: 0; }
+.blind-summary li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: #f8fafc; font-size: 0.9rem; }
+.blind-summary b { font-family: var(--font-heading); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.blind-summary li.is-empty b { color: var(--accent-primary); }
+
+/* Panel de admin: avisos del desbloqueo semanal */
+.blind-admin-report { margin-top: 1.5rem; }
+.blind-admin-report h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+.blind-admin-report td, .blind-admin-report th { padding: 0.6rem; font-size: 0.85rem; vertical-align: top; }
+.blind-admin-report tr.is-flagged td { background: #fff7ed; }
+.blind-flag { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; margin: 0 4px 2px 0; }
+.blind-flag-late { background: #fee2e2; color: #b91c1c; }
+.blind-flag-nostart { background: #fef3c7; color: #92400e; }
+.blind-flag-repeat { background: #e0e7ff; color: #3730a3; }
+
+@media (max-width: 400px) {
+  .blind-goal-input { width: 64px; height: 56px; font-size: 1.7rem; }
+  .blind-pad button { height: 40px; }
+  .blind-teams { gap: 20px; }
+}
+.blind-note-test { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }

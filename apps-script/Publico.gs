@@ -36,7 +36,9 @@ const PUBLIC_VERSION_PROPERTY = 'public_snapshot_version';
 // Únicas claves de Config que lee la web.
 const PUBLIC_CONFIG_KEYS = [
   'active_month_id', 'site_title', 'pin_enabled', 'pin_length',
-  'show_predictions_before_lock', 'registration_enabled', 'session_ttl_days'
+  'show_predictions_before_lock', 'registration_enabled', 'session_ttl_days',
+  // Desbloqueo semanal (ver Ciego.gs)
+  'blind_seconds_per_match', 'blind_lock_offset_minutes', 'blind_submit_margin_seconds'
 ];
 
 // Para el trigger de 5 min y el menú: toma el lock como cualquier escritura,
@@ -116,6 +118,9 @@ function buildPublicSnapshot_() {
   const monthsData = {};
   months.forEach(m => {
     const detail = computeMonthDetail(m.month_id, matches, results, predictions, participants);
+    // Solo en meses con desbloqueo semanal: estado de cada bloque por usuario.
+    const weekStatus = buildBlindWeekStatus_(m.month_id);
+    if (weekStatus) detail.weekStatus = weekStatus;
     monthsData[m.month_id] = detail;
     m.matches_count = detail.matches.length;
     m.submitted_count = Object.values(detail.predictionsSummary).filter(p => p.status === 'submitted').length;

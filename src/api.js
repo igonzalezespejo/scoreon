@@ -757,3 +757,64 @@ export async function adminSetMonthStatus(adminToken, monthId, status) {
     // Idempotente: dejar el mes en un estado concreto da igual repetirlo.
     return await apiPost({ action: 'adminSetMonthStatus', admin_token: adminToken, month_id: monthId, status: status });
 }
+
+// ==========================================
+// DESBLOQUEO SEMANAL (meses con bet_mode = blind, ver apps-script/Ciego.gs)
+// ==========================================
+
+// Aviso de inicio de un bloque. La web NO espera esta respuesta: se llama sin
+// await y los errores se ignoran. Lleva request_id para que los reintentos
+// por 404 no cuenten como intentos repetidos en el servidor.
+export function startBlindWeek(token, monthId, weekNo) {
+    if (USE_MOCK) return Promise.resolve({ ok: true, code: 'BLIND_WEEK_STARTED' });
+    return apiPost({
+        action: 'startBlindWeek',
+        token: token,
+        month_id: monthId,
+        week_no: weekNo,
+        request_id: newRequestId()
+    }).catch(err => {
+        console.warn('Aviso de inicio no confirmado (el servidor puede haberlo recibido igual):', err.message);
+        return null;
+    });
+}
+
+// Envío final de un bloque. `requestId` lo genera quien llama y se reutiliza
+// en los reintentos manuales, para que el servidor no lo procese dos veces.
+export async function saveBlindWeek(token, monthId, weekNo, predictions, clientElapsedMs, requestId) {
+    if (USE_MOCK) {
+        await wait(800);
+        return {
+            ok: true,
+            code: 'BLIND_WEEK_SAVED',
+            week_status: 'submitted',
+            confirmed_predictions: predictions.map(p => ({ ...p, submitted_at: new Date().toISOString() })),
+            dropped: []
+        };
+    }
+    return await apiPost({
+        action: 'saveBlindWeek',
+        token: token,
+        month_id: monthId,
+        week_no: weekNo,
+        predictions: predictions,
+        client_elapsed_ms: clientElapsedMs,
+        request_id: requestId || newRequestId()
+    });
+}
+
+export function newBlindRequestId() {
+    return newRequestId();
+}
+
+export async function adminGetBlindReport(adminToken, monthId) {
+    if (USE_MOCK) return { ok: true, blind: false, rows: [] };
+    // Solo lectura: reintentar es seguro.
+    return await apiPost({ action: 'adminGetBlindReport', admin_token: adminToken, month_id: monthId });
+}
+
+export async function adminResetBlindTests(adminToken, monthId) {
+    if (USE_MOCK) return { ok: true, deleted: 0 };
+    // Repetirlo no hace daño: borrar lo ya borrado deja la hoja igual.
+    return await apiPost({ action: 'adminResetBlindTests', admin_token: adminToken, month_id: monthId, request_id: newRequestId() });
+}

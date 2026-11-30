@@ -81,6 +81,8 @@ Definición de los meses de competición.
 | `scored_at` | No | Sí | No | Fecha de última puntuación |
 | `archived_at` | No | Sí | No | Fecha de archivado |
 | `notes` | No | Sí | No | Notas internas |
+| `bet_mode` | No | Sí | No | Vacío = apuesta partido a partido (sistema de siempre). `blind` = desbloqueo semanal con tiempo límite (ver "Desbloqueo semanal" al final). |
+| `test_mode` | No | Sí | No | Solo en meses `blind`. `true` = modo prueba: el mes se ve cerrado para todos y solo los admins (`Participants.is_admin`) pueden desbloquear; lo que envían no cuenta. Vacío = normal. |
 
 **Ejemplo de fila:**
 | month_id | title | status | open_at | lock_at | scored_at | archived_at | notes |
@@ -103,7 +105,7 @@ Partidos de cada mes.
 | `lock_at` | No | Sí | No | Cierre específico de este partido (si se deja vacío, se usa `kickoff_at`). Texto plano, ISO 8601 UTC |
 | `status` | Sí | Sí | No | `scheduled`, `locked`, `played`, `cancelled` |
 | `display_order` | No | Sí | No | Orden numérico para la vista |
-| `week_no` | No | Sí | No | Semana del mes a la que pertenece (1, 2, 3 o 4) |
+| `week_no` | No (Sí en meses `blind`) | Sí | No | Semana del mes a la que pertenece (1, 2, 3 o 4). En meses con `bet_mode = blind` es el bloque que se desbloquea junto. |
 | `notes` | No | Sí | No | Notas |
 
 **Ejemplo de fila:**
@@ -255,3 +257,45 @@ Registro manual o automático de acciones de administración.
 | timestamp | admin_action | month_id | user_id | details_json |
 |---|---|---|---|---|
 | 2026-09-01T00:00:00Z | open_month | 2026-09 | admin | {"status": "open"} |
+
+---
+
+## Desbloqueo semanal (meses con `bet_mode = blind`)
+
+Detalle de las reglas en [desbloqueo_semanal_plan.md](desbloqueo_semanal_plan.md). Los meses sin `bet_mode` no se ven afectados.
+
+**Qué tiene que rellenar el admin en un mes `blind`:**
+- `Months.bet_mode` = `blind`.
+- En cada partido: `week_no` (1-4) y `kickoff_at`. Cada partido cierra `blind_lock_offset_minutes` antes de su `kickoff_at`; en estos meses la columna `lock_at` solo se usa si un partido no tiene `kickoff_at`.
+- `match_id` no debe contener nombres de equipos (ej. `2026-12-m001`): es lo único del partido que se publica en claro antes de su cierre.
+
+### Config (claves opcionales)
+| key | Por defecto | Descripción |
+|---|---|---|
+| `blind_seconds_per_match` | 10 | Segundos por partido en el popup |
+| `blind_lock_offset_minutes` | 60 | Minutos antes del `kickoff_at` en que cierra cada partido |
+| `blind_submit_margin_seconds` | 180 | Margen que se da al envío final por la lentitud de Apps Script |
+
+### Week_Unlocks
+La crea Apps Script sola la primera vez que alguien desbloquea un bloque. Una fila por usuario, mes y bloque. Todo en texto plano.
+
+| Columna | Descripción |
+|---|---|
+| `month_id`, `user_id`, `week_no` | Clave |
+| `started_at` | Hora (servidor) del PRIMER aviso de inicio |
+| `start_count` | Número de veces que se abrió el bloque |
+| `submitted_at` | Hora de recepción del envío final (o del rechazo) |
+| `status` | `started`, `submitted`, `rejected` |
+| `flag` | Avisos para el admin, separados por comas: `ENVIO_TARDE` (rechazado), `SIN_INICIO` (aceptado), `INICIO_REPETIDO` (aceptado) |
+| `flag_details` | Segundos transcurridos y permitidos, tiempo que midió el navegador, etc. |
+
+No la edites a mano salvo para corregir un caso concreto (p. ej. borrar la fila de alguien para dejarle repetir un bloque).
+
+### Modo prueba (`Months.test_mode = true`)
+Para subir el sistema y probarlo antes de abrir el mes a todos:
+
+1. Fila del mes: `bet_mode = blind`, `test_mode = true`, `status = locked`.
+2. Los participantes ven el mes cerrado ("Este mes todavía no está disponible", semanas en "Próximamente"). Los partidos siguen codificados en la copia pública.
+3. Los admins ven el aviso "Modo prueba" y pueden desbloquear y enviar. Esos envíos van a la hoja `Week_Unlocks_Test` (mismas columnas que `Week_Unlocks`) y **no** se escriben en `Predictions_Current`: no cuentan para ranking ni estado.
+4. Admin → mes → "Borrar pruebas de este mes" vacía `Week_Unlocks_Test` para ese mes (y lo guardado en ese navegador) para volver a probar.
+5. Para abrirlo a todos: vaciar `test_mode` y pulsar "Abrir Porra" (o poner `status = open`). Conviene pulsar antes "Borrar pruebas".

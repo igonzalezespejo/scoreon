@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desbloqueo semanal</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Poppins:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Maqueta: mismos colores y tipografías que styles/main.css */
+:root {
+  --bg-dark: #F5F7FA; --bg-card: #ffffff; --text-main: #020F2A; --text-muted: #64748b;
+  --accent-primary: #E50046; --accent-secondary: #FFB800; --success-color: #00A651;
+  --header-bg: #020F2A; --border-light: #e2e8f0; --radius: 12px; --radius-sm: 8px;
+  --font-main: 'Noto Sans', sans-serif; --font-heading: 'Poppins', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-main); background: var(--bg-dark); color: var(--text-main); line-height: 1.5; }
+h1, h2, h3 { font-family: var(--font-heading); }
+.app-header { background: var(--header-bg); color: #fff; border-bottom: 4px solid var(--accent-primary); padding: 14px 16px; font-family: var(--font-heading); font-weight: 800; }
+main { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
+.card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; box-shadow: 0 1px 3px rgba(2,15,42,.08); }
+.card-title { font-size: 1.25rem; margin-bottom: 4px; }
+.muted { color: var(--text-muted); font-size: .9rem; }
+.demo-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; font-size: .85rem; color: var(--text-muted); }
+.demo-bar input { width: 56px; padding: 4px 6px; border: 1px solid var(--border-light); border-radius: 6px; font: inherit; }
+
+/* ---- Tarjetas de semana en "Mis apuestas" ---- */
+.weeks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 18px; }
+.week-card { position: relative; border: 2px solid var(--border-light); border-radius: var(--radius); padding: 16px; background: #fff; display: flex; flex-direction: column; gap: 8px; min-height: 190px; }
+.week-card .wk-label { font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem; }
+.week-card .wk-meta { font-size: .85rem; color: var(--text-muted); }
+.week-card .wk-deadline { font-size: .85rem; }
+.week-card .wk-deadline strong { display: block; font-size: .95rem; }
+.week-card .wk-countdown { font-size: .8rem; color: var(--accent-primary); font-weight: 700; }
+.week-card .wk-btn { margin-top: auto; }
+.week-card .lock { font-size: 1.6rem; line-height: 1; }
+.week-card.is-available { border-color: var(--accent-primary); box-shadow: 0 6px 18px rgba(229,0,70,.12); }
+.week-card.is-done { border-color: var(--success-color); }
+.week-card.is-missed, .week-card.is-upcoming { background: #f8fafc; }
+.week-card .ribbon { position: absolute; top: 12px; right: 12px; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
+.is-available .ribbon { background: #ffe4ec; color: var(--accent-primary); }
+.is-done .ribbon { background: #dcfce7; color: #047a3b; }
+.is-missed .ribbon { background: #e2e8f0; color: var(--text-muted); }
+.is-upcoming .ribbon { background: #fef3c7; color: #92400e; }
+.mini-bets { list-style: none; font-size: .8rem; display: grid; gap: 2px; }
+.mini-bets li { display: flex; justify-content: space-between; gap: 6px; }
+.mini-bets b { font-variant-numeric: tabular-nums; }
+
+.btn { font-family: var(--font-heading); font-weight: 700; border: 0; border-radius: var(--radius-sm); padding: 10px 14px; cursor: pointer; font-size: .95rem; }
+.btn-primary { background: var(--accent-primary); color: #fff; }
+.btn-primary:hover { background: #C4003C; }
+.btn-ghost { background: transparent; border: 2px solid var(--border-light); color: var(--text-main); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-block { width: 100%; }
+
+/* ---- Popup ---- */
+.overlay { position: fixed; inset: 0; background: rgba(2,15,42,.72); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+.overlay[hidden] { display: none; }
+.modal { background: #fff; width: 100%; max-width: 440px; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.modal-head { background: var(--header-bg); color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 4px solid var(--accent-primary); }
+.modal-head h3 { font-size: 1rem; }
+.progress { display: flex; gap: 5px; }
+.progress span { width: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); }
+.progress span.done { background: var(--success-color); }
+.progress span.now { background: var(--accent-secondary); }
+.modal-body { padding: 18px 18px 20px; }
+
+.intro p { margin-bottom: 10px; font-size: .95rem; }
+.intro ul { margin: 0 0 16px 18px; font-size: .9rem; }
+.intro li { margin-bottom: 4px; }
+.warn { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: var(--radius-sm); padding: 10px 12px; font-size: .85rem; margin-bottom: 16px; }
+
+.timer-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.match-count { font-size: .85rem; color: var(--text-muted); font-weight: 600; }
+.ring { position: relative; width: 64px; height: 64px; }
+.ring svg { transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 6; }
+.ring .bg { stroke: var(--border-light); }
+.ring .fg { stroke: var(--success-color); stroke-linecap: round; transition: stroke-dashoffset .25s linear, stroke .25s; }
+.ring.hurry .fg { stroke: var(--accent-primary); }
+.ring .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-heading); font-weight: 800; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.ring.hurry .num { color: var(--accent-primary); }
+
+.comp-line { text-align: center; font-size: .8rem; color: var(--text-muted); margin-bottom: 10px; }
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; position: relative; }
+/* Línea fina gris entre local y visitante, como en las tarjetas de apuesta
+   (.betting-match-split::before): deja claro qué números son de cada equipo. */
+.teams::before { content: ""; position: absolute; top: 0.2rem; bottom: 0.2rem; left: 50%; width: 1px; background: #cbd5e1; }
+.team { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.team-name { font-family: var(--font-heading); font-weight: 700; text-align: center; min-height: 2.6em; display: flex; align-items: center; font-size: 1rem; line-height: 1.25; }
+.goal-input { width: 72px; height: 64px; text-align: center; font-family: var(--font-heading); font-weight: 800; font-size: 2rem; border: 2px solid var(--border-light); border-radius: 10px; color: var(--text-main); -moz-appearance: textfield; }
+.goal-input::-webkit-outer-spin-button, .goal-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.goal-input:focus { outline: none; border-color: var(--accent-primary); }
+.goal-input.filled { border-color: var(--success-color); background: #f0fdf4; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.pad button { height: 44px; border-radius: 8px; border: 2px solid var(--border-light); background: #fff; font-family: var(--font-heading); font-weight: 700; font-size: 1.1rem; cursor: pointer; color: var(--text-main); }
+.pad button:hover { border-color: var(--accent-primary); }
+.pad button.sel { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+.vs { text-align: center; color: var(--text-muted); font-weight: 700; }
+.next-row { margin-top: 16px; display: flex; gap: 8px; }
+.hint { margin-top: 8px; text-align: center; font-size: .75rem; color: var(--text-muted); }
+
+.summary-list { list-style: none; display: grid; gap: 6px; margin: 12px 0 16px; }
+.summary-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: #f8fafc; font-size: .9rem; }
+.summary-list b { font-family: var(--font-heading); font-variant-numeric: tabular-nums; }
+.summary-list li.empty b { color: var(--accent-primary); }
+.saving { text-align: center; padding: 18px 0; }
+.spinner { width: 34px; height: 34px; border: 4px solid var(--border-light); border-top-color: var(--accent-primary); border-radius: 50%; margin: 0 auto 10px; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 400px) { .goal-input { width: 64px; height: 56px; font-size: 1.7rem; } .pad button { height: 40px; } }
+</style>
+</head>
+<body>
+<header class="app-header">ScoreOn · Mis apuestas (maqueta)</header>
+<main>
+  <div class="demo-bar">
+    Maqueta interactiva · segundos por partido:
+    <input id="cfg-seconds" type="number" min="3" max="60" value="10">
+    <button class="btn btn-ghost" id="demo-reset" style="padding:4px 10px;font-size:.8rem">Reiniciar demo</button>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Tu apuesta para Noviembre 2026</h2>
+    <p class="muted">Cada semana se desbloquea una sola vez. Los partidos no se ven hasta que la abres, y tendrás pocos segundos por partido.</p>
+    <div class="weeks-grid" id="weeks"></div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h3 id="modal-title">Semana 2</h3>
+      <div class="progress" id="progress"></div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ===== Ajustes (en la app real vendrían de la hoja Config) =====
+let SECONDS_PER_MATCH = 10;   // Config: blind_seconds_per_match
+const PAD_MAX = 5;            // botones 0..5 (con teclado se puede poner más)
+
+// ===== Datos de ejemplo =====
+const now = new Date('2026-11-18T12:00:00+01:00');
+const fmt = d => d.toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+const weeksSeed = () => ([
+  { no: 1, state: 'done', count: 6, deadline: new Date('2026-11-01T15:00:00+01:00'),
+    bets: [['R. Madrid','Valencia','2-0'],['Betis','Sevilla','1-1'],['Girona','Athletic','1-2'],['Liverpool','Chelsea','2-1'],['Inter','Milan','1-0'],['Bayern','Dortmund','3-1']] },
+  { no: 2, state: 'missed', count: 5, deadline: new Date('2026-11-08T13:00:00+01:00') },
+  // Bloque ya empezado: el 1.er partido cerró, pero quedan partidos abiertos.
+  { no: 5, label: 'Semana 3 (ejemplo parcial)', state: 'partial', count: 6, openCount: 4,
+    deadline: new Date('2026-11-18T11:00:00+01:00'), nextLock: new Date('2026-11-18T19:00:00+01:00'),
+    lastLock: new Date('2026-11-19T20:00:00+01:00') },
+  { no: 3, state: 'available', count: 6, deadline: new Date('2026-11-21T15:00:00+01:00'),
+    matches: [
+      { comp: 'LaLiga', when: 'sáb 21 nov, 16:00', home: 'Atlético de Madrid', away: 'Real Sociedad' },
+      { comp: 'LaLiga', when: 'sáb 21 nov, 21:00', home: 'FC Barcelona', away: 'Villarreal' },
+      { comp: 'Premier League', when: 'sáb 21 nov, 18:30', home: 'Arsenal', away: 'Manchester City' },
+      { comp: 'Serie A', when: 'dom 22 nov, 20:45', home: 'Juventus', away: 'Napoli' },
+      { comp: 'LaLiga', when: 'dom 22 nov, 21:00', home: 'Sevilla', away: 'Real Madrid' },
+      { comp: 'Bundesliga', when: 'dom 22 nov, 17:30', home: 'Leverkusen', away: 'Leipzig' }
+    ] },
+  { no: 4, state: 'upcoming', count: 7, deadline: new Date('2026-11-28T15:00:00+01:00') }
+]);
+let weeks = weeksSeed();
+
+function timeLeft(d) {
+  const ms = d - now; if (ms <= 0) return null;
+  const h = Math.floor(ms / 3.6e6), days = Math.floor(h / 24);
+  return days >= 1 ? `Quedan ${days} d ${h % 24} h` : `Quedan ${h} h ${Math.floor(ms / 6e4) % 60} min`;
+}
+
+// ===== Tarjetas de semana =====
+function renderWeeks() {
+  const el = document.getElementById('weeks');
+  el.innerHTML = weeks.map(w => {
+    const dl = `<div class="wk-deadline">Apuesta hasta<strong>${fmt(w.deadline)}</strong></div>`;
+    const meta = `<div class="wk-meta">${w.count} partidos · ${w.count * SECONDS_PER_MATCH} s en total</div>`;
+    if (w.state === 'available') return `
+      <div class="week-card is-available"><span class="ribbon">Disponible</span>
+        <div class="lock">🔒</div><div class="wk-label">Semana ${w.no}</div>${meta}${dl}
+        <div class="wk-countdown">${timeLeft(w.deadline)}</div>
+        <button class="btn btn-primary btn-block wk-btn" data-open="${w.no}">Desbloquear semana ${w.no}</button></div>`;
+    if (w.state === 'partial') return `
+      <div class="week-card is-available" style="border-color: var(--accent-secondary)"><span class="ribbon" style="background:#fef3c7;color:#92400e">Parcial</span>
+        <div class="lock">🔓</div><div class="wk-label">${w.label}</div>
+        <div class="wk-meta">Quedan <strong>${w.openCount} de ${w.count}</strong> partidos · ${w.openCount * SECONDS_PER_MATCH} s</div>
+        <div class="wk-deadline">Siguiente partido cierra<strong>${fmt(w.nextLock)}</strong></div>
+        <div class="wk-countdown">${timeLeft(w.nextLock)} para apostar ${w.openCount}</div>
+        <button class="btn btn-primary btn-block wk-btn" data-open="${w.no}">Desbloquear (${w.openCount} partidos)</button></div>`;
+    if (w.state === 'done') return `
+      <div class="week-card is-done"><span class="ribbon">Apostada</span>
+        <div class="wk-label">${w.label || 'Semana ' + w.no}</div>
+        <ul class="mini-bets">${w.bets.map(b => `<li><span>${b[0]} – ${b[1]}</span><b${b[2] === '– –' ? ' style="color:var(--text-muted)"' : ''}>${b[2]}</b></li>`).join('')}</ul></div>`;
+    if (w.state === 'missed') return `
+      <div class="week-card is-missed"><span class="ribbon">Cerrada</span>
+        <div class="wk-label">Semana ${w.no}</div>${meta}
+        <div class="wk-deadline">Cerró el<strong>${fmt(w.deadline)}</strong></div>
+        <p class="muted" style="margin-top:auto">No la desbloqueaste a tiempo.</p></div>`;
+    return `
+      <div class="week-card is-upcoming"><span class="ribbon">Próximamente</span>
+        <div class="lock">🔒</div><div class="wk-label">Semana ${w.no}</div>${meta}${dl}
+        <button class="btn btn-primary btn-block wk-btn" data-open="${w.no}">Desbloquear semana ${w.no}</button></div>`;
+  }).join('');
+  el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openIntro(Number(b.dataset.open)));
+}
+
+// ===== Popup =====
+const overlay = document.getElementById('overlay');
+const body = document.getElementById('modal-body');
+let session = null, tick = null;
+
+function setProgress(idx, total) {
+  document.getElementById('progress').innerHTML =
+    Array.from({ length: total }, (_, i) => `<span class="${i < idx ? 'done' : i === idx ? 'now' : ''}"></span>`).join('');
+}
+
+function openIntro(no) {
+  const w = weeks.find(x => x.no === no);
+  const base = weeks.find(x => x.no === 3).matches;
+  const n = w.openCount || w.count;
+  // Demo: en un bloque parcial solo entran los partidos que siguen abiertos.
+  if (!w.matches) {
+    const all = base.concat(base).slice(0, w.count);
+    w.closedMatches = all.slice(0, w.count - n);   // ya cerraron: sin apuesta
+    w.matches = all.slice(w.count - n);
+  }
+  document.getElementById('modal-title').textContent = w.label || `Semana ${no}`;
+  setProgress(-1, w.matches.length);
+  const partialNote = w.openCount
+    ? `<div class="warn" style="background:#fefce8;border-color:#fde68a;color:#854d0e">Este bloque ya ha empezado: ${w.count - n} partido(s) ya cerraron y quedan sin apuesta. Vas a apostar los ${n} que siguen abiertos.</div>`
+    : '';
+  body.innerHTML = `
+    <div class="intro">
+      ${partialNote}
+      <p><strong>${w.matches.length} partidos · ${SECONDS_PER_MATCH} segundos por partido</strong></p>
+      <ul>
+        <li>Los partidos aparecen de uno en uno.</li>
+        <li>Pulsa los números o escribe el resultado. Puedes cambiarlo mientras quede tiempo.</li>
+        <li>Al llegar a 0 pasa al siguiente con lo que tengas marcado.</li>
+        <li><strong>Si al llegar a 0 falta algún número, ese partido se queda sin apuesta.</strong></li>
+        <li>No se puede volver atrás.</li>
+      </ul>
+      <div class="warn">⚠️ Solo se puede desbloquear <strong>una vez</strong>. Si cierras la ventana o pierdes la conexión, los partidos que falten se quedan sin apuesta.</div>
+      <div class="next-row">
+        <button class="btn btn-ghost" id="btn-cancel">Ahora no</button>
+        <button class="btn btn-primary" style="flex:1" id="btn-start">Empezar</button>
+      </div>
+    </div>`;
+  overlay.hidden = false;
+  document.getElementById('btn-cancel').onclick = close;
+  document.getElementById('btn-start').onclick = () => startRun(w);
+}
+
+function startRun(w) {
+  // Los partidos ya están en el navegador (codificados en la copia pública):
+  // se descodifican aquí y se empieza al instante, sin esperar al servidor.
+  session = { week: w, idx: 0, bets: w.matches.map(() => ({ h: '', a: '' })) };
+  showMatch();
+}
+
+function showMatch() {
+  const { week, idx } = session;
+  const m = week.matches[idx];
+  setProgress(idx, week.matches.length);
+  const pad = side => `<div class="pad">${Array.from({ length: PAD_MAX + 1 }, (_, n) =>
+    `<button type="button" data-side="${side}" data-n="${n}">${n}</button>`).join('')}</div>`;
+  const C = 2 * Math.PI * 27;
+  body.innerHTML = `
+    <div class="timer-row">
+      <div class="match-count">Partido ${idx + 1} de ${week.matches.length}</div>
+      <div class="ring" id="ring">
+        <svg width="64" height="64"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" id="ring-fg" cx="32" cy="32" r="27" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
+        <div class="num" id="ring-num">${SECONDS_PER_MATCH}</div>
+      </div>
+    </div>
+    <div class="comp-line">${m.comp} · ${m.when}</div>
+    <div class="teams">
+      <div class="team"><div class="team-name">${m.home}</div>
+        <input class="goal-input" id="in-h" type="number" inputmode="numeric" min="0" max="20" aria-label="Goles ${m.home}">${pad('h')}</div>
+      <div class="team"><div class="team-name">${m.away}</div>
+        <input class="goal-input" id="in-a" type="number" inputmode="numeric" min="0" max="20" aria-label="Goles ${m.away}">${pad('a')}</div>
+    </div>
+    <div class="next-row"><button class="btn btn-primary btn-block" id="btn-next" disabled>${idx + 1 < week.matches.length ? 'Siguiente →' : 'Terminar'}</button></div>
+    <div class="hint">Puedes pasar antes de tiempo cuando tengas los dos números.</div>`;
+
+  const inH = document.getElementById('in-h'), inA = document.getElementById('in-a');
+  const sync = () => {
+    const b = session.bets[idx];
+    b.h = inH.value; b.a = inA.value;
+    inH.classList.toggle('filled', b.h !== ''); inA.classList.toggle('filled', b.a !== '');
+    body.querySelectorAll('.pad button').forEach(btn => btn.classList.toggle('sel', String(b[btn.dataset.side]) === btn.dataset.n));
+    document.getElementById('btn-next').disabled = !(b.h !== '' && b.a !== '');
+  };
+  body.querySelectorAll('.pad button').forEach(btn => btn.onclick = () => {
+    (btn.dataset.side === 'h' ? inH : inA).value = btn.dataset.n; sync();
+  });
+  [inH, inA].forEach(i => i.oninput = () => { if (i.value.length > 2) i.value = i.value.slice(0, 2); sync(); });
+  document.getElementById('btn-next').onclick = advance;
+
+  // Cuenta atrás por reloj real, no por número de "ticks": si el móvil se
+  // duerme o la pestaña pierde el foco, el tiempo sigue corriendo igual.
+  const endsAt = Date.now() + SECONDS_PER_MATCH * 1000;
+  clearInterval(tick);
+  const draw = () => {
+    const left = Math.max(0, endsAt - Date.now());
+    const s = Math.ceil(left / 1000);
+    document.getElementById('ring-num').textContent = s;
+    document.getElementById('ring-fg').setAttribute('stroke-dashoffset', C * (1 - left / (SECONDS_PER_MATCH * 1000)));
+    document.getElementById('ring').classList.toggle('hurry', s <= 3);
+    if (left <= 0) advance();
+  };
+  draw(); tick = setInterval(draw, 100);
+}
+
+function advance() {
+  clearInterval(tick);
+  session.idx++;
+  if (session.idx < session.week.matches.length) showMatch(); else finish();
+}
+
+function finish() {
+  const { week, bets } = session;
+  setProgress(week.matches.length, week.matches.length);
+  body.innerHTML = `<div class="saving"><div class="spinner"></div><p>Guardando tu apuesta…</p></div>`;
+  setTimeout(() => {
+    const complete = b => b.h !== '' && b.a !== '';
+    // Bloque completo en orden: primero los que ya habían cerrado al entrar
+    // (no salieron en el popup), luego los apostados en el popup.
+    const rows = (week.closedMatches || []).map(m => ({ m, score: null }))
+      .concat(week.matches.map((m, i) => ({ m, score: complete(bets[i]) ? `${bets[i].h}-${bets[i].a}` : null })));
+    body.innerHTML = `
+      <h3 style="font-size:1.05rem">✅ ${week.label || 'Semana ' + week.no} guardada</h3>
+      <ul class="summary-list">${rows.map(r => r.score
+        ? `<li><span>${r.m.home} – ${r.m.away}</span><b>${r.score}</b></li>`
+        : `<li class="empty"><span>${r.m.home} – ${r.m.away}</span><b>Sin apuesta</b></li>`).join('')}</ul>
+      <button class="btn btn-primary btn-block" id="btn-close">Cerrar</button>`;
+    document.getElementById('btn-close').onclick = () => {
+      week.state = 'done';
+      // Sin apuesta se pinta como en "Mis apuestas" cuando no hay dato: "–".
+      week.bets = rows.map(r => [r.m.home, r.m.away, r.score || '– –']);
+      close();
+    };
+  }, 900);
+}
+
+function close() { clearInterval(tick); overlay.hidden = true; session = null; renderWeeks(); }
+
+document.getElementById('cfg-seconds').oninput = e => { SECONDS_PER_MATCH = Math.max(3, Number(e.target.value) || 10); renderWeeks(); };
+document.getElementById('demo-reset').onclick = () => { weeks = weeksSeed(); renderWeeks(); };
+renderWeeks();
+</script>
+</body>
+</html>
