@@ -960,3 +960,8 @@ body.blind-modal-open { overflow: hidden; }
   .blind-teams { gap: 20px; }
 }
 .blind-note-test { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }
+
+/* Desbloqueo semanal: detalle de lo apostado (tarjetas de siempre, solo lectura) */
+.blind-detail { margin-top: 2rem; }
+.blind-detail-title { font-size: 1.1rem; margin: 0 0 0.5rem; }
+.blind-detail-week { font-size: 0.95rem; margin: 1.25rem 0 0.75rem; color: var(--text-muted, #6b7280); }

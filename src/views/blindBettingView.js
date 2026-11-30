@@ -14,6 +14,7 @@ import { state } from '../state.js';
 import { startBlindWeek, saveBlindWeek, newBlindRequestId, refreshCoreData } from '../api.js';
 import { formatDate } from '../utils/dates.js';
 import { scorePrediction } from '../scoring.js';
+import { matchCardHtml } from './matchCard.js';
 import { showToast } from '../utils/dom.js';
 import {
     blindSettings, blindLockMs, isBlindMatchOpen, unsealMatch, groupBlindWeeks,
@@ -464,7 +465,7 @@ export const blindBettingView = {
         const unassignedNote = unassigned.length
             ? `<p class="blind-muted" style="margin-top: 1rem;">Hay ${unassigned.length} partido(s) sin semana asignada.</p>`
             : '';
-        matchesContainer.innerHTML = `<div class="blind-weeks-grid">${cards}</div>${unassignedNote}`;
+        matchesContainer.innerHTML = `<div class="blind-weeks-grid">${cards}</div>${unassignedNote}${this.renderBetsDetail(weeks, myPreds, results)}`;
 
         matchesContainer.querySelectorAll('[data-blind-open]').forEach(btn => {
             const week = weeks.find(w => w.no === Number(btn.dataset.blindOpen));
@@ -476,6 +477,24 @@ export const blindBettingView = {
         matchesContainer.querySelectorAll('[data-blind-resume]').forEach(btn => {
             btn.addEventListener('click', () => this.resumePending());
         });
+    },
+
+    // Detalle de lo ya apostado, con la tarjeta de siempre en solo lectura
+    // (resultado real y puntos por partido). Solo salen los partidos que el
+    // usuario apostó: los demás siguen sin enseñarse hasta que cierren.
+    renderBetsDetail(weeks, myPreds, results) {
+        const groups = weeks.map(w => {
+            const cards = w.matches
+                .filter(raw => myPreds[String(raw.match_id)])
+                .map(raw => {
+                    const m = unsealMatch(raw);
+                    return matchCardHtml(m, myPreds[String(m.match_id)], results[String(m.match_id)], state.scoringRules, { locked: true, showInfo: false });
+                }).join('');
+            return cards
+                ? `<h4 class="blind-detail-week">${weekLabel(w.no)}</h4><div class="betting-matches-grid">${cards}</div>`
+                : '';
+        }).join('');
+        return groups ? `<div class="blind-detail"><h3 class="blind-detail-title">Tus apuestas</h3>${groups}</div>` : '';
     },
 
     renderWeekCard(week, ctx) {
